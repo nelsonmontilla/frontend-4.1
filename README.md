@@ -25,7 +25,7 @@ Para probar el proyecto completo se abren **dos terminales**:
 
 1. Abre una terminal y ve a la carpeta del backend:
    ```bash
-   cd c:\Users\khyso\Downloads\Front-unidad-2.1-el-backend-main
+   cd c:\Users\khyso\Downloads\backend-4.1
    ```
 2. Instala las dependencias (solo la primera vez):
    ```bash
@@ -44,7 +44,7 @@ Para probar el proyecto completo se abren **dos terminales**:
 
 1. Abre una segunda terminal y ve a la carpeta del frontend:
    ```bash
-   cd c:\Users\khyso\Downloads\Front-unidad-2.1-front-main\Front-unidad-2.1-front-main
+   cd c:\Users\khyso\Downloads\frontend-4.1
    ```
 2. Instala las dependencias (solo la primera vez):
    ```bash
@@ -137,7 +137,7 @@ La navegación lateral (Sidebar) y el menú superior móvil cuentan con 8 seccio
 
 ## ⚙️ Configuración del Archivo `config.env` (Backend)
 
-Ubicado en `c:\Users\khyso\Downloads\Front-unidad-2.1-el-backend-main\config.env`:
+Ubicado en `c:\Users\khyso\Downloads\backend-4.1\config.env`:
 
 ```env
 PORT=5000
