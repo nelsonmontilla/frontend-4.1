@@ -1,17 +1,20 @@
 // src/componentes/ModalFavoritos.jsx
 import React, { useEffect } from "react";
 import { Modal, Table, Button, Alert } from "react-bootstrap";
-import { useFavoritos } from "../hooks";
+import { useFavoritos, useAuth } from "../hooks";
 
 const ModalFavoritos = ({ mostrar, cerrarModal }) => {
+  const { usuarioAutenticado } = useAuth();
   const { favoritos, cargarFavoritos, eliminarDeFavoritos, cargando } =
     useFavoritos();
 
   useEffect(() => {
-    if (mostrar) {
+    if (mostrar && usuarioAutenticado) {
       cargarFavoritos();
     }
-  }, [mostrar]);
+  }, [mostrar, usuarioAutenticado]);
+
+  if (!usuarioAutenticado) return null;
 
   const manejarEliminar = async (productoId) => {
     try {

@@ -17,12 +17,17 @@ const datosPerfilIniciales = {
 const ModalPerfilUsuario = ({ mostrar, cerrarModal, usuarioId }) => {
   const { valores, manejarCambio, resetear, establecerValores } =
     useForm(datosPerfilIniciales);
-  const { verificarSesion } = useAuth();
+  const { usuarioAutenticado, rolUsuario, verificarSesion } = useAuth();
+  const tienePermiso = Boolean(
+    usuarioAutenticado &&
+      (rolUsuario === "admin" ||
+        String(usuarioAutenticado._id) === String(usuarioId))
+  );
   const [error, setError] = useState(null);
   const [mensaje, setMensaje] = useState(null);
 
   useEffect(() => {
-    if (usuarioId && mostrar) {
+    if (usuarioId && mostrar && tienePermiso) {
       const obtenerDatosUsuario = async () => {
         try {
           const { data } = await api.get(`/usuarios/${usuarioId}`);
@@ -73,6 +78,8 @@ const ModalPerfilUsuario = ({ mostrar, cerrarModal, usuarioId }) => {
     setError(null);
     cerrarModal();
   };
+
+  if (!tienePermiso) return null;
 
   return (
     <Modal show={mostrar} onHide={cerrarModalYResetear}>

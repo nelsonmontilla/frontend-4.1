@@ -1,6 +1,7 @@
 // src/componentes/ModalUsuarios.jsx
 import React from "react";
 import { Modal, Table, Button, Badge } from "react-bootstrap";
+import { useAuth } from "../hooks";
 import api from "../servicios/api";
 
 const ModalUsuarios = ({
@@ -10,6 +11,8 @@ const ModalUsuarios = ({
   abrirModalParaEditarUsuario,
   actualizarUsuarios,
 }) => {
+  const { usuarioAutenticado, rolUsuario } = useAuth();
+  if (!usuarioAutenticado || rolUsuario !== "admin") return null;
   const manejarEliminar = async (id, nombre) => {
     if (!window.confirm(`¿Seguro que deseas eliminar al usuario "${nombre}"?`)) {
       return;

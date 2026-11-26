@@ -10,6 +10,8 @@ import ModalPerfilUsuario from "../componentes/ModalPerfilUsuario";
 import ModalEditarUsuario from "../componentes/ModalEditarUsuario";
 import ModalUsuarios from "../componentes/ModalUsuarios";
 import ModalFavoritos from "../componentes/ModalFavoritos";
+import ProtegerAcceso from "../componentes/ProtegerAcceso";
+import BloqueContenidoDinamico from "../componentes/BloqueContenidoDinamico";
 import { useAuth, useProductos, useFavoritos } from "../hooks";
 import api from "../servicios/api";
 import "./Inicio.css";
@@ -146,7 +148,7 @@ const Inicio = () => {
         </ButtonGroup>
       </div>
 
-      {usuarioAutenticado && (
+      <ProtegerAcceso requiereAuth>
         <div className="text-center mb-4 d-flex justify-content-center gap-3 flex-wrap">
           <Button variant="outline-secondary" onClick={abrirModalPerfil}>
             👤 Mi Perfil
@@ -157,13 +159,16 @@ const Inicio = () => {
           <Button variant="outline-warning" onClick={() => setMostrarModalFavoritos(true)}>
             ⭐ Mis Favoritos ({favoritos?.length || 0})
           </Button>
-          {rolUsuario === "admin" && (
+          <ProtegerAcceso requiereAdmin>
             <Button variant="warning" onClick={abrirModalParaVerUsuarios}>
               👥 Tabla de Usuarios (Admin)
             </Button>
-          )}
+          </ProtegerAcceso>
         </div>
-      )}
+      </ProtegerAcceso>
+
+      {/* Avisos dinámicos de tienda gestionados desde Admin Manager (Tiny Editor) */}
+      <BloqueContenidoDinamico seccion="avisos" />
 
       <FiltroProductos
         busqueda={busqueda}

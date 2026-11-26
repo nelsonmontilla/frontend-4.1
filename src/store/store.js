@@ -4,6 +4,7 @@ import productosReducer from "./slices/productosSlice";
 import favoritosReducer from "./slices/favoritosSlice";
 import categoriasReducer from "./slices/categoriasSlice";
 import uiReducer from "./slices/uiSlice";
+import contenidosReducer from "./slices/contenidosSlice";
 
 export const store = configureStore({
   reducer: {
@@ -12,6 +13,7 @@ export const store = configureStore({
     favoritos: favoritosReducer,
     categorias: categoriasReducer,
     ui: uiReducer,
+    contenidos: contenidosReducer,
   },
   devTools: process.env.NODE_ENV !== "production",
 });

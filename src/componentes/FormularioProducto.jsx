@@ -1,7 +1,7 @@
 // src/componentes/FormularioProducto.jsx
 import React, { useEffect } from "react";
 import { Form, Button, Modal } from "react-bootstrap";
-import { useForm, useProductos } from "../hooks";
+import { useForm, useProductos, useAuth } from "../hooks";
 
 const valoresInicialesDefecto = {
   nombre: "",
@@ -21,6 +21,18 @@ const FormularioProducto = ({
   const { valores, manejarCambio, resetear, establecerValores } =
     useForm(valoresInicialesDefecto);
   const { crearProducto, actualizarProducto } = useProductos();
+  const { usuarioAutenticado, rolUsuario } = useAuth();
+
+  const tienePermiso = (() => {
+    if (!usuarioAutenticado) return false;
+    if (!productoSeleccionado) return true;
+    if (rolUsuario === "admin") return true;
+    const vendedorId =
+      typeof productoSeleccionado.vendedor === "object"
+        ? productoSeleccionado.vendedor?._id
+        : productoSeleccionado.vendedor;
+    return String(vendedorId) === String(usuarioAutenticado._id);
+  })();
 
   useEffect(() => {
     if (productoSeleccionado) {
@@ -57,6 +69,8 @@ const FormularioProducto = ({
       console.error("Error al enviar el formulario", error);
     }
   };
+
+  if (!tienePermiso) return null;
 
   return (
     <Modal show={mostrar} onHide={cerrarModal}>

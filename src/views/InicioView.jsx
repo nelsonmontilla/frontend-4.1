@@ -1,6 +1,7 @@
 // src/views/InicioView.jsx
 import React, { useEffect } from "react";
 import { Container, Button, Card, Row, Col, Badge } from "react-bootstrap";
+import BloqueContenidoDinamico from "../componentes/BloqueContenidoDinamico";
 
 function InicioView({ cambiarVista }) {
   useEffect(() => {
@@ -51,6 +52,9 @@ function InicioView({ cambiarVista }) {
           </div>
         </Card.Body>
       </Card>
+
+      {/* Bloques dinámicos gestionados desde Admin Manager (Tiny Editor) */}
+      <BloqueContenidoDinamico seccion="inicio" />
 
       {/* Secciones de Características */}
       <h3 className="fw-bold text-center text-slate-800 mb-4">

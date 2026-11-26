@@ -1,7 +1,7 @@
 // src/componentes/FormularioCategoria.jsx
 import React, { useEffect } from "react";
 import { Modal, Form, Button } from "react-bootstrap";
-import { useForm, useCategorias } from "../hooks";
+import { useForm, useCategorias, useAuth } from "../hooks";
 
 const FormularioCategoria = ({
   mostrar,
@@ -9,6 +9,8 @@ const FormularioCategoria = ({
   categoriaSeleccionada,
   actualizarCategorias,
 }) => {
+  const { usuarioAutenticado, rolUsuario } = useAuth();
+  const esAdmin = Boolean(usuarioAutenticado && rolUsuario === "admin");
   const { valores, manejarCambio, resetear, establecerValores } = useForm({
     nombre: "",
     descripcion: "",
@@ -17,6 +19,7 @@ const FormularioCategoria = ({
   const { crearCategoria, actualizarCategoria } = useCategorias();
 
   useEffect(() => {
+    if (!esAdmin) return;
     if (categoriaSeleccionada) {
       establecerValores({
         nombre: categoriaSeleccionada.nombre || "",
@@ -45,6 +48,8 @@ const FormularioCategoria = ({
       console.error("Error al guardar la categoría:", error);
     }
   };
+
+  if (!esAdmin) return null;
 
   return (
     <Modal show={mostrar} onHide={cerrarModal}>

@@ -1,154 +1,77 @@
-# 🛒 Inventario y Tienda Web (UVM Shop) VIDEO DE YOUTUBE : https://youtu.be/dR0bOkPKJlA
+# Frontend 4.1 — Sistema de Inventario y Tienda Web (UVM Shop)
 
-Sistema web completo (Frontend + Backend) para la gestión de inventario y catálogo de productos, con autenticación segura, control de roles (Administrador y Usuario), base de datos en la nube y gestión de estado global con Redux.
-
----
-
-## 📋 Requisitos Previos (¿Qué necesitas instalar?)
-
-Solo necesitas tener instalado en tu computadora:
-
-1. **Node.js** (versión 18 o superior): Puedes descargarlo gratis desde [nodejs.org](https://nodejs.org/).
-   * Al instalar Node.js, se instala automáticamente `npm`.
-2. **Navegador Web**: Google Chrome, Edge, Firefox, etc.
-3. **Conexión a Internet**: Para conectar con la base de datos MongoDB Atlas.
-
-> 💡 **Nota:** No necesitas instalar MongoDB localmente en tu PC, ya que usamos una base de datos en la nube (MongoDB Atlas).
+Aplicación SPA desarrollada con **React 19**, **React Router (`react-router-dom`)**, **Vite 8**, **Redux Toolkit** y **React-Bootstrap / Tailwind CSS 4**, integrada detrás de **Nginx** y conectada al API REST de `backend-4.1`.
 
 ---
 
-## 🚀 ¿Cómo Ejecutar el Proyecto? (Paso a Paso)
+## 1. Informe Técnico de Protección de Rutas, Vistas, Hooks y Componentes (Versión 4.1)
 
-Para probar el proyecto completo se abren **dos terminales**:
+En esta versión se implementó enrutamiento real por URL con **React Router** y control de acceso multicapa en la interfaz, hooks y comunicación HTTP:
 
-### Terminal 1: Iniciar el Backend (Servidor)
+### 1.1. Protección de Rutas con React Router (`src/componentes/RutaProtegida.jsx` y `src/App.jsx`)
+El sistema expone rutas reales compatibles con recarga directa en Nginx (`try_files $uri $uri/ /index.html;`):
+- **Rutas públicas**: `/` (`InicioView`), `/tienda` (`TiendaView`), `/categorias` (`CategoriasView`), `/nosotros` (`NosotrosView`), `/faq` (`FaqView`), `/contacto` (`ContactoView`).
+- **Rutas protegidas mediante `<RutaProtegida>`**:
+  - `/favoritos` (`<RutaProtegida requiereAuth>`): exige usuario autenticado; si un visitante entra por URL directa, redirige con `<Navigate />` a `/tienda`, abre automáticamente el modal de inicio de sesión y recuerda la ruta destino para volver a ella tras iniciar sesión.
+  - `/usuarios` (`<RutaProtegida requiereAdmin>`): exige `rolUsuario === "admin"`; si un usuario autenticado sin rol administrador intenta ingresar por URL, es redirigido a `/acceso-denegado` (`403 — Acceso Restringido`).
+  - `/tiny-editor` y `/admin-manager` (`<RutaProtegida requiereAdmin>`): **Admin Manager — Tiny Editor**, panel WYSIWYG con TinyMCE autoalojado para redactar, publicar, ocultar o eliminar bloques dinámicos de *Inicio*, *Sobre Nosotros* y *Avisos en Tienda*, sanitizados en cliente con `DOMPurify` y en servidor contra XSS.
+- **Soporte de recarga (`F5`)**: mientras `obtenerPerfilThunk` verifica el JWT contra `/api/auth/me`, `RutaProtegida` espera con estado de carga sin expulsar prematuramente al usuario.
+- **Comodín `*`**: cualquier ruta inexistente redirige con `<Navigate to="/" replace />`.
 
-1. Abre una terminal y ve a la carpeta del backend:
-   ```bash
-   cd c:\Users\khyso\Downloads\backend-4.1
-   ```
-2. Instala las dependencias (solo la primera vez):
-   ```bash
-   npm install
-   ```
-3. Inicia el servidor:
-   ```bash
-   npm run dev
-   ```
-   *(O si prefieres, `npm start`)*.  
-   👉 Verás el mensaje: `Servidor corriendo en http://localhost:5000` y `Conectado a MongoDB Atlas correctamente`.
+### 1.2. Validación de Rol contra el Servidor (`src/store/slices/authSlice.js` y `src/servicios/api.js`)
+- El interceptor de Axios en `src/servicios/api.js` inyecta el encabezado `Authorization: Bearer <token>` en cada solicitud hacia `/api`.
+- El rol del usuario (`rolUsuario`) **nunca se almacena ni se confía desde un campo editable en `localStorage`**. Al iniciar o recargar la página, `obtenerPerfilThunk` consulta `GET /api/auth/me` en el backend; si el token es inválido, expiró o pertenece a un usuario eliminado (`401`), el cliente borra el token local y restablece el estado de autenticación.
 
----
-
-### Terminal 2: Iniciar el Frontend (Página Web)
-
-1. Abre una segunda terminal y ve a la carpeta del frontend:
-   ```bash
-   cd c:\Users\khyso\Downloads\frontend-4.1
-   ```
-2. Instala las dependencias (solo la primera vez):
-   ```bash
-   npm install
-   ```
-3. Inicia la aplicación:
-   ```bash
-   npm run dev
-   ```
-4. Abre en tu navegador el enlace que aparece en pantalla:
-   👉 **http://localhost:5173/**
+### 1.3. Protección en Custom Hooks, Modales y Componente `ProtegerAcceso`
+- **Componente `ProtegerAcceso.jsx`**: envoltorio reutilizable que valida `requiereAuth`, `requiereAdmin` y `propietarioId` antes de renderizar sus hijos (`children`).
+- **Validación preventiva en Custom Hooks**:
+  - `useCategorias.js`: exige rol `admin` antes de despachar creación, edición o eliminación de categorías.
+  - `useProductos.js`: exige sesión activa para crear y comprueba propiedad (`producto.vendedor`) o rol `admin` antes de actualizar o eliminar productos.
+  - `useFavoritos.js`: bloquea peticiones a `/api/favoritos` si no existe usuario autenticado.
+  - `useContenidos.js`: exige rol `admin` antes de crear, guardar o eliminar bloques de Tiny Editor.
+  - `useUI.js`: sincroniza rutas con React Router e impide acceder a `usuarios` o `tinyEditor` sin rol `admin`.
+- **Editor WYSIWYG autoprotegido (`TinyEditorAdmin.jsx` + `setupTinymce.js`)**: carga TinyMCE y su hoja de estilos Oxide (`skin.min.css`) localmente sin requerir API key externa, renderizando solo si `rolUsuario === "admin"`, acompañado de `BloqueContenidoDinamico.jsx` con sanitización `DOMPurify`.
+- **Modales autoprotegidos**: `FormularioCategoria.jsx`, `FormularioProducto.jsx`, `ModalUsuarios.jsx`, `ModalEditarUsuario.jsx`, `ModalPerfilUsuario.jsx` y `ModalFavoritos.jsx` validan permisos antes de ejecutar `useEffect` o montar el formulario.
+- **Vistas y navegación**: `UsuariosView.jsx`, `AdminManagerView.jsx`, `FavoritosView.jsx`, `CategoriasView.jsx`, `ListaProductos.jsx`, `SidebarApp.jsx` y `NavbarApp.jsx` adaptan su interfaz según sesión, rol y autoría.
 
 ---
 
-## 🔑 Credenciales de Acceso para Pruebas
+## 2. Estructura Funcional del Frontend
 
-El sistema crea automáticamente un usuario Administrador al iniciar el servidor por primera vez:
+### Las 9 secciones / rutas del sistema
+1. **`/` — Inicio (`InicioView.jsx`)**: *Landing page* con accesos rápidos y bloque editorial dinámico.
+2. **`/tienda` — Tienda y Productos (`TiendaView.jsx`)**: avisos dinámicos, listado paginado con filtros, búsqueda y vista intercambiable entre tarjetas y tabla CRUD.
+3. **`/categorias` — Categorías (`CategoriasView.jsx`)**: consulta pública y CRUD administrativo de categorías.
+4. **`/favoritos` — Mis Favoritos (`FavoritosView.jsx`)**: ruta protegida para gestionar la lista de deseos personal.
+5. **`/nosotros` — Sobre Nosotros (`NosotrosView.jsx`)**: información institucional y bloque dinámico editable.
+6. **`/faq` — Preguntas Frecuentes (`FaqView.jsx`)**: acordeón de ayuda al usuario.
+7. **`/contacto` — Contacto y Soporte (`ContactoView.jsx`)**: formulario de contacto gestionado con `useForm`.
+8. **`/usuarios` — Usuarios Admin (`UsuariosView.jsx`)**: panel exclusivo de administración para consulta, edición y eliminación de cuentas.
+9. **`/tiny-editor` — Admin Manager / Tiny Editor (`AdminManagerView.jsx`)**: gestor WYSIWYG exclusivo para administradores que permite editar y publicar contenidos dinámicos de Inicio, Sobre Nosotros y Avisos con vista previa segura en vivo (`DOMPurify`).
 
-* **Cuenta Administrador:**
-  * **Email:** `admin@invsis.com`
-  * **Contraseña:** `admin`
-  * *Permisos:* Puede editar o eliminar cualquier producto, administrar categorías y gestionar la tabla de usuarios.
-
-* **Cuenta de Usuario Normal:**
-  * Puedes registrarte directamente desde el botón **"Registrarse"** de la página web.
-  * *Permisos:* Puede vender sus propios productos, editar lo que haya publicado y guardar artículos en su lista de favoritos.
-
----
-
-## 🧩 Custom Hooks Creados y su Función
-
-En la carpeta `src/hooks/` se crearon y utilizaron los siguientes custom hooks para hacer el código ordenado y fácil de mantener:
-
-1. **`useAuth`**:
-   * **¿Qué hace?:** Controla todo lo relacionado con el usuario y su sesión.
-   * **Función:** Permite iniciar sesión (`login`), registrar nuevos usuarios (`registrar`), cerrar sesión (`logout`) y consultar si el usuario conectado es Administrador o cliente normal.
-
-2. **`useProductos`**:
-   * **¿Qué hace?:** Gestiona el catálogo de productos con Redux.
-   * **Función:** Permite cargar los productos desde la base de datos, buscarlos por nombre en tiempo real, filtrarlos por categoría, cambiar de página, crear nuevos productos, editarlos y eliminarlos.
-
-3. **`useFavoritos`**:
-   * **¿Qué hace?:** Administra la lista de deseos de cada usuario.
-   * **Función:** Permite agregar un producto a favoritos (haciendo clic en la estrella ⭐), consultar la lista de favoritos en una tabla y eliminarlos cuando ya no se deseen.
-
-4. **`useUI`**:
-   * **¿Qué hace?:** Controla la navegación visual y las ventanas emergentes (modales).
-   * **Función:** Permite cambiar entre las 8 secciones de la página web (sin necesidad de usar React Router) y abrir o cerrar los modales de login, registro, etc.
-
-5. **`useForm`**:
-   * **¿Qué hace?:** Facilita el manejo de los datos dentro de los formularios.
-   * **Función:** Guarda automáticamente lo que el usuario escribe en los campos de texto, previene recargas innecesarias y limpia los formularios al terminar de enviar la información.
-
-6. *(Bonus)* **`useCategorias`**:
-   * **¿Qué hace?:** Controla el CRUD de categorías de productos.
-   * **Función:** Permite listar las categorías en una tabla, crear nuevas categorías, editarlas y borrarlas.
+### Custom Hooks (`src/hooks/`)
+- `useAuth`: inicio de sesión, registro, cierre de sesión y lectura de perfil/rol.
+- `useProductos`: paginación, búsqueda, filtrado por categoría y CRUD protegido de productos.
+- `useFavoritos`: alta, consulta y baja protegida de productos favoritos.
+- `useCategorias`: listado y CRUD administrativo de categorías.
+- `useContenidos`: carga pública y CRUD administrativo de bloques editoriales para Tiny Editor.
+- `useUI`: sincronización de rutas React Router (`useNavigate`/`useLocation`) y control de modales.
+- `useForm`: control reutilizable de estado y reinicio de formularios.
 
 ---
 
-## 📌 Las 8 Secciones de la Aplicación
+## 3. Compilación y Ejecución
 
-La navegación lateral (Sidebar) y el menú superior móvil cuentan con 8 secciones relevantes:
-
-1. **🏠 Inicio (Landing Page):** Presentación atractiva de la tienda con beneficios y accesos directos.
-2. **🛒 Tienda y Productos:** Catálogo con paginación, filtros de búsqueda y selector entre **Vista Cuadrícula** y **Vista Tabla (CRUD)**.
-3. **🏷️ Categorías (CRUD):** Tabla interactiva para crear, ver, modificar y eliminar categorías.
-4. **⭐ Mis Favoritos:** Tabla dedicada donde el usuario puede ver y gestionar sus artículos guardados.
-5. **ℹ️ Sobre Nosotros:** Misión, visión, valores y descripción de la empresa.
-6. **❓ Preguntas Frecuentes (FAQ):** Acordeón interactivo con respuestas a dudas habituales.
-7. **📩 Contacto y Soporte:** Datos de atención y formulario interactivo para enviar mensajes.
-8. **👥 Usuarios (Admin):** Tabla exclusiva para administradores donde se pueden consultar, modificar o eliminar usuarios.
-
----
-
-## ✅ Resumen de Cumplimiento de Requerimientos
-
-| Requerimiento | Estado | Cómo se cumple |
-|---|:---:|---|
-| **Mínimo 3 entidades con CRUD** | ✅ Cumple | **Productos**, **Categorías** y **Usuarios** cuentan con Crear, Leer, Actualizar y Eliminar completos (más Favoritos). |
-| **Formularios para entidades** | ✅ Cumple | Formularios modales para Productos, Categorías, Usuarios y Contacto, todos gestionados con `useForm`. |
-| **Tablas para manejar entidades** | ✅ Cumple | Todas las entidades cuentan con visualización y botones de acción en tablas responsivas (`<Table responsive>`). |
-| **Backend Propio** | ✅ Cumple | Desarrollado con Node.js, Express, MongoDB Atlas, Mongoose, JWT y validaciones. |
-| **Mínimo 6 secciones relevantes** | ✅ Cumple | El sistema incluye **8 secciones** navegables y funcionales. |
-| **Landing Page (sin React Router)** | ✅ Cumple | Implementada en `InicioView.jsx` mediante cambio de vistas controlado por Redux (`vistaActual`). |
-| **Diseño 100% Responsive** | ✅ Cumple | Adaptable a celulares, tablets y PC mediante Bootstrap y menú móvil hamburguesa. |
-| **5 Custom Hooks propios** | ✅ Cumple | Se usan activamente `useAuth`, `useProductos`, `useFavoritos`, `useUI` y `useForm` (más `useCategorias`). |
-| **Uso de REDUX como estado global** | ✅ Cumple | Configurado con Redux Toolkit (`store.js`) con 5 slices conectados a la interfaz mediante AsyncThunks. |
-
----
-
-## ⚙️ Configuración del Archivo `config.env` (Backend)
-
-Ubicado en `c:\Users\khyso\Downloads\backend-4.1\config.env`:
-
-```env
-PORT=5000
-MONGO_URI=mongodb+srv://robertagf907_db_user:4SApIBhOvzpTeIBD@cluster0.tzxceqf.mongodb.net/BD?retryWrites=true&w=majority
-
-ADMIN_USERNAME=admin
-ADMIN_NOMBRE=Admin
-ADMIN_EMAIL=admin@invsis.com
-ADMIN_PASSWORD=admin
-ADMIN_ROL=admin
-
-JWT_SECRET=uvmpanas1337_secret_key_development
-JWT_EXPIRE=24h
+### Modo producción detrás de Nginx (Flujo integrado 4.1)
+```bash
+npm install
+npm run build
 ```
+El directorio compilado `dist/` es servido automáticamente por `nginx-` en `http://localhost:8080` (y `http://localhost`), redirigiendo `/api/*` al puerto `5000` del backend. También puedes iniciar todo el entorno desde la carpeta raíz ejecutando `iniciar-todo.bat`.
+
+### Modo desarrollo con Vite
+```bash
+npm install
+npm run dev
+```
+Disponible en `http://localhost:5173/` (con *proxy* configurado en `vite.config.js` hacia `http://127.0.0.1:5000`).

@@ -1,26 +1,21 @@
 // src/componentes/NavbarApp.jsx
 import React from "react";
 import { Navbar, Container, Nav, Button, ButtonGroup, Badge } from "react-bootstrap";
+import { Link, NavLink } from "react-router-dom";
 
 function NavbarApp({
   usuarioAutenticado,
   cerrarSesion,
   abrirModalLogin,
   abrirModalRegistro,
-  cambiarVista,
-  vistaActual,
 }) {
   return (
     <Navbar bg="dark" variant="dark" expand="lg" className="shadow-sm sticky-top">
       <Container fluid className="px-4">
         <Navbar.Brand
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            if (cambiarVista) cambiarVista("inicio");
-          }}
-          className="text-white fw-bold d-flex align-items-center gap-2"
-          style={{ cursor: "pointer" }}
+          as={Link}
+          to="/"
+          className="text-white fw-bold d-flex align-items-center gap-2 text-decoration-none"
         >
           <span style={{ fontSize: "1.4rem" }}>🛒</span>
           <span>UVM Shop</span>
@@ -29,29 +24,41 @@ function NavbarApp({
         <Navbar.Toggle aria-controls="navbar-nav-responsive" />
 
         <Navbar.Collapse id="navbar-nav-responsive">
-          {/* Navegación visible especialmente en dispositivos móviles */}
+          {/* Navegación móvil con rutas reales de React Router */}
           <Nav className="me-auto d-md-none py-2 border-top border-secondary mt-2">
-            <Nav.Link onClick={() => cambiarVista("inicio")} active={vistaActual === "inicio"}>
+            <Nav.Link as={NavLink} to="/" end>
               🏠 Inicio
             </Nav.Link>
-            <Nav.Link onClick={() => cambiarVista("tienda")} active={vistaActual === "tienda"}>
+            <Nav.Link as={NavLink} to="/tienda">
               🛒 Tienda y Productos
             </Nav.Link>
-            <Nav.Link onClick={() => cambiarVista("categorias")} active={vistaActual === "categorias"}>
+            <Nav.Link as={NavLink} to="/categorias">
               🏷️ Categorías
             </Nav.Link>
-            <Nav.Link onClick={() => cambiarVista("favoritos")} active={vistaActual === "favoritos"}>
-              ⭐ Mis Favoritos
-            </Nav.Link>
-            <Nav.Link onClick={() => cambiarVista("nosotros")} active={vistaActual === "nosotros"}>
+            {usuarioAutenticado && (
+              <Nav.Link as={NavLink} to="/favoritos">
+                ⭐ Mis Favoritos
+              </Nav.Link>
+            )}
+            <Nav.Link as={NavLink} to="/nosotros">
               ℹ️ Sobre Nosotros
             </Nav.Link>
-            <Nav.Link onClick={() => cambiarVista("faq")} active={vistaActual === "faq"}>
+            <Nav.Link as={NavLink} to="/faq">
               ❓ Preguntas Frecuentes
             </Nav.Link>
-            <Nav.Link onClick={() => cambiarVista("contacto")} active={vistaActual === "contacto"}>
+            <Nav.Link as={NavLink} to="/contacto">
               📩 Contacto y Soporte
             </Nav.Link>
+            {usuarioAutenticado?.rol === "admin" && (
+              <>
+                <Nav.Link as={NavLink} to="/usuarios">
+                  👥 Usuarios (Admin)
+                </Nav.Link>
+                <Nav.Link as={NavLink} to="/tiny-editor">
+                  📝 Admin Manager (Tiny Editor)
+                </Nav.Link>
+              </>
+            )}
           </Nav>
 
           <div className="ms-auto d-flex align-items-center gap-3">

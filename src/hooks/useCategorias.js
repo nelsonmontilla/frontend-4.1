@@ -13,20 +13,31 @@ export const useCategorias = () => {
   const { items: categorias, categoriaSeleccionada, cargando, error } = useSelector(
     (state) => state.categorias
   );
+  const { usuarioAutenticado, rolUsuario } = useSelector((state) => state.auth);
+  const esAdmin = Boolean(usuarioAutenticado && rolUsuario === "admin");
+
+  const exigirAdmin = () => {
+    if (!esAdmin) {
+      throw new Error("Acceso denegado: se requieren permisos de administrador");
+    }
+  };
 
   const cargarCategorias = () => {
     dispatch(obtenerCategoriasThunk());
   };
 
   const crearCategoria = async (datos) => {
+    exigirAdmin();
     return await dispatch(crearCategoriaThunk(datos));
   };
 
   const actualizarCategoria = async (id, datos) => {
+    exigirAdmin();
     return await dispatch(actualizarCategoriaThunk({ id, categoria: datos }));
   };
 
   const eliminarCategoria = async (id) => {
+    exigirAdmin();
     return await dispatch(eliminarCategoriaThunk(id));
   };
 

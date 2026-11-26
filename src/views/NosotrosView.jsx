@@ -1,6 +1,7 @@
 // src/views/NosotrosView.jsx
 import React, { useEffect } from "react";
 import { Container, Row, Col, Card } from "react-bootstrap";
+import BloqueContenidoDinamico from "../componentes/BloqueContenidoDinamico";
 
 function NosotrosView({ cambiarVista }) {
   useEffect(() => {
@@ -21,6 +22,9 @@ function NosotrosView({ cambiarVista }) {
           </p>
         </Card.Body>
       </Card>
+
+      {/* Bloques institucionales editables desde Admin Manager (Tiny Editor) */}
+      <BloqueContenidoDinamico seccion="nosotros" />
 
       <Row className="g-4 mb-5">
         <Col md={4}>
